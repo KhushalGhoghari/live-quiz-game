@@ -15,6 +15,7 @@ export default function QuestionCard({
   answerResult = null,
   onSelectOption,
   readOnly = false,
+  clockOffsetMs = 0,
 }) {
   const [expiredLocally, setExpiredLocally] = useState(false);
 
@@ -25,37 +26,47 @@ export default function QuestionCard({
     }
 
     const checkExpiry = () => {
-      setExpiredLocally(Date.now() >= endsAt);
+      setExpiredLocally(Date.now() + clockOffsetMs >= endsAt);
     };
 
     checkExpiry();
     const interval = setInterval(checkExpiry, 100);
     return () => clearInterval(interval);
-  }, [endsAt, isActive]);
+  }, [endsAt, isActive, clockOffsetMs]);
 
   if (!questionData) {
     return null;
   }
 
   const { questionIndex, totalQuestions, question, durationMs } = questionData;
-  const buttonsDisabled = readOnly || hasAnswered || questionEnded || !isActive || expiredLocally;
+  const buttonsDisabled =
+    readOnly || hasAnswered || questionEnded || !isActive || expiredLocally;
 
   return (
-    <div className="question-card">
+    <div className={`question-card ${readOnly ? 'question-card-readonly' : ''}`}>
       <div className="question-meta">
         <span className="question-badge">
           Question {questionIndex + 1} of {totalQuestions}
         </span>
-        {questionEnded ? (
+        {readOnly ? (
+          <span className="question-status-pill status-readonly">
+            Host Preview (Players answer on Player screen)
+          </span>
+        ) : questionEnded ? (
           <span className="question-status-pill status-ended">Question Ended</span>
         ) : hasAnswered ? (
           <span className="question-status-pill status-submitted">Answer Locked</span>
         ) : (
-          <span className="question-status-pill status-live">Live</span>
+          <span className="question-status-pill status-live">Select an Answer</span>
         )}
       </div>
 
-      <Timer endsAt={endsAt} durationMs={durationMs || 10000} isActive={isActive && !questionEnded} />
+      <Timer
+        endsAt={endsAt}
+        durationMs={durationMs || 10000}
+        isActive={isActive && !questionEnded}
+        clockOffsetMs={clockOffsetMs}
+      />
 
       <h2 className="question-text">{question.text}</h2>
 

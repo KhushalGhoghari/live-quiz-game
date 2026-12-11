@@ -8,6 +8,7 @@ import {
   Radio,
   Flag,
   AlertCircle,
+  ExternalLink,
 } from 'lucide-react';
 import { socket } from '../socket';
 import Leaderboard from './Leaderboard';
@@ -20,6 +21,7 @@ export default function HostDashboard() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(-1);
   const [currentQuestion, setCurrentQuestion] = useState(null);
   const [endsAt, setEndsAt] = useState(null);
+  const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const [correctIndex, setCorrectIndex] = useState(null);
   const [players, setPlayers] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
@@ -54,6 +56,9 @@ export default function HostDashboard() {
       setTotalQuestions(data.totalQuestions);
       setCurrentQuestion(data);
       setEndsAt(data.endsAt);
+      if (typeof data.serverTime === 'number') {
+        setClockOffsetMs(data.serverTime - Date.now());
+      }
       setCorrectIndex(null);
       setAnsweredCount(0);
       setErrorMsg('');
@@ -191,18 +196,31 @@ export default function HostDashboard() {
               <span className="room-code-value" data-testid="host-room-code">
                 {roomCode}
               </span>
-              <button
-                type="button"
-                className="btn-ghost"
-                onClick={handleCopyCode}
-                title="Copy room code"
-              >
-                {copied ? <Check size={16} /> : <Copy size={16} />}
-                {copied ? 'Copied' : 'Copy'}
-              </button>
+              <div className="room-code-actions">
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={handleCopyCode}
+                  title="Copy room code"
+                >
+                  {copied ? <Check size={16} /> : <Copy size={16} />}
+                  {copied ? 'Copied' : 'Copy'}
+                </button>
+                <a
+                  href={`/?role=player&room=${encodeURIComponent(roomCode)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-ghost btn-link"
+                  title="Open Player screen in a new tab"
+                >
+                  <ExternalLink size={15} />
+                  Player Tab
+                </a>
+              </div>
             </div>
             <p className="card-hint">
-              Share this code with players to join in real time.
+              Open the Player tab (or share this code) so players can join and
+              select answers.
             </p>
           </div>
 
@@ -295,11 +313,13 @@ export default function HostDashboard() {
         {(status === 'in_progress' || status === 'question_ended') &&
           currentQuestion && (
             <QuestionCard
+              key={currentQuestion.questionIndex}
               questionData={currentQuestion}
               endsAt={endsAt}
               isActive={status === 'in_progress'}
               questionEnded={status === 'question_ended'}
               correctIndex={correctIndex}
+              clockOffsetMs={clockOffsetMs}
               readOnly
             />
           )}

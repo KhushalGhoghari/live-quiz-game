@@ -39,6 +39,8 @@ export default function PlayerDashboard() {
     }
   });
   const [roomCodeInput, setRoomCodeInput] = useState(() => {
+    const urlRoom = new URLSearchParams(window.location.search).get('room');
+    if (urlRoom) return urlRoom.trim().toUpperCase().slice(0, 6);
     try {
       const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
       return saved?.roomCode || '';
@@ -55,6 +57,7 @@ export default function PlayerDashboard() {
   const [totalQuestions, setTotalQuestions] = useState(0);
   const [currentQuestion, setCurrentQuestion] = useState(null);
   const [endsAt, setEndsAt] = useState(null);
+  const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const [hasAnswered, setHasAnswered] = useState(false);
   const [selectedOption, setSelectedOption] = useState(null);
   const [answerResult, setAnswerResult] = useState(null);
@@ -82,9 +85,18 @@ export default function PlayerDashboard() {
 
   // Attempt automatic session restore if user refreshed while in an active room
   useEffect(() => {
+    const urlRoom = new URLSearchParams(window.location.search)
+      .get('room')
+      ?.trim()
+      .toUpperCase();
     try {
       const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-      if (saved?.roomCode && saved?.name && socket.connected) {
+      if (
+        saved?.roomCode &&
+        saved?.name &&
+        socket.connected &&
+        (!urlRoom || urlRoom === saved.roomCode)
+      ) {
         emitJoin(saved.roomCode, saved.name);
       }
     } catch {
@@ -98,9 +110,17 @@ export default function PlayerDashboard() {
       if (activeSessionRef.current.joined) {
         emitJoin(activeSessionRef.current.roomCode, activeSessionRef.current.name);
       } else {
+        const urlRoom = new URLSearchParams(window.location.search)
+          .get('room')
+          ?.trim()
+          .toUpperCase();
         try {
           const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-          if (saved?.roomCode && saved?.name) {
+          if (
+            saved?.roomCode &&
+            saved?.name &&
+            (!urlRoom || urlRoom === saved.roomCode)
+          ) {
             emitJoin(saved.roomCode, saved.name);
           }
         } catch {
@@ -122,6 +142,9 @@ export default function PlayerDashboard() {
       setTotalQuestions(data.totalQuestions || 0);
       setCurrentQuestion(data.currentQuestion || null);
       setEndsAt(data.currentQuestion?.endsAt || null);
+      if (typeof data.currentQuestion?.serverTime === 'number') {
+        setClockOffsetMs(data.currentQuestion.serverTime - Date.now());
+      }
       setHasAnswered(Boolean(data.hasAnswered));
       setSelectedOption(
         data.previousAnswer ? data.previousAnswer.selectedIndex : null
@@ -162,6 +185,9 @@ export default function PlayerDashboard() {
       setCurrentQuestion(data);
       setTotalQuestions(data.totalQuestions || 0);
       setEndsAt(data.endsAt);
+      if (typeof data.serverTime === 'number') {
+        setClockOffsetMs(data.serverTime - Date.now());
+      }
       setHasAnswered(false);
       setSelectedOption(null);
       setAnswerResult(null);
@@ -420,6 +446,7 @@ export default function PlayerDashboard() {
           currentQuestion && (
             <>
               <QuestionCard
+                key={currentQuestion.questionIndex}
                 questionData={currentQuestion}
                 endsAt={endsAt}
                 isActive={status === 'in_progress'}
@@ -428,6 +455,7 @@ export default function PlayerDashboard() {
                 hasAnswered={hasAnswered}
                 selectedOption={selectedOption}
                 answerResult={answerResult}
+                clockOffsetMs={clockOffsetMs}
                 onSelectOption={handleSelectOption}
               />
 

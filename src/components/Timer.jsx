@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
 
-export default function Timer({ endsAt, durationMs = 10000, isActive }) {
+export default function Timer({
+  endsAt,
+  durationMs = 10000,
+  isActive,
+  clockOffsetMs = 0,
+}) {
   const [remainingMs, setRemainingMs] = useState(() =>
-    endsAt && isActive ? Math.max(0, endsAt - Date.now()) : 0
+    endsAt && isActive ? Math.max(0, endsAt - (Date.now() + clockOffsetMs)) : 0
   );
 
   useEffect(() => {
@@ -13,14 +18,14 @@ export default function Timer({ endsAt, durationMs = 10000, isActive }) {
     }
 
     const update = () => {
-      const left = Math.max(0, endsAt - Date.now());
+      const left = Math.max(0, endsAt - (Date.now() + clockOffsetMs));
       setRemainingMs(left);
     };
 
     update();
     const interval = setInterval(update, 50);
     return () => clearInterval(interval);
-  }, [endsAt, isActive]);
+  }, [endsAt, isActive, clockOffsetMs]);
 
   const secondsLeft = Math.ceil(remainingMs / 1000);
   const exactSeconds = (remainingMs / 1000).toFixed(1);

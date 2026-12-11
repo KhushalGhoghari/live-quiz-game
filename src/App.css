@@ -303,6 +303,17 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
+}
+
+.room-code-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-link {
+  text-decoration: none;
 }
 
 .room-code-value {
@@ -485,6 +496,15 @@
 .status-ended {
   background: #f1f5f9;
   color: #475569;
+}
+
+.status-readonly {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.question-card-readonly .option-btn:disabled {
+  opacity: 0.78;
 }
 
 .question-text {
